@@ -1,6 +1,6 @@
 # symfony_wex
 
-Version: 10.0.17
+Version: 10.0.18
 
 Symfony integration of the wex CLI PHP port
 
