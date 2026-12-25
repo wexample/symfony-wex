@@ -32,6 +32,9 @@ class Configuration implements ConfigurationInterface
             ->children()
             ->arrayNode('agent_server')
             ->info('The wex agent server turns are run by. Left out, nothing here can run one.')
+            // Left out, it is still there, its address and its bearer null:
+            // the extension reads both.
+            ->addDefaultsIfNotSet()
             ->children()
             ->scalarNode('url')
             ->defaultNull()
