@@ -2,6 +2,8 @@
 
 namespace Wexample\SymfonyWex\Service;
 
+use JsonException;
+use RuntimeException;
 use Wexample\PhpWex\Helper\WorkdirHelper;
 
 /**
@@ -49,7 +51,22 @@ final readonly class WorkdirDataReader
      */
     public function read(string $file): array
     {
-        return self::decode((string) file_get_contents($file));
+        $content = @file_get_contents($file);
+
+        // A record that cannot be read — gone, or written under a user the
+        // board is not — is not an empty one: answered as no values, its row
+        // would be rebuilt from nothing, and that nothing saved over it.
+        if (false === $content) {
+            throw new RuntimeException(sprintf('The record "%s" cannot be read.', $file));
+        }
+
+        try {
+            return self::decode($content);
+        } catch (JsonException $exception) {
+            // Said with its file: among the records of every app, "Syntax
+            // error" alone does not tell which one to open.
+            throw new JsonException(sprintf('The record "%s" is not valid JSON: %s', $file, $exception->getMessage()), $exception->getCode(), $exception);
+        }
     }
 
     /**

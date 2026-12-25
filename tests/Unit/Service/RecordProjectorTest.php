@@ -6,6 +6,7 @@ namespace Wexample\SymfonyWex\Tests\Unit\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 use Wexample\SymfonyWex\Entity\ProcessRun;
 use Wexample\SymfonyWex\Repository\ProcessRepository;
@@ -40,5 +41,36 @@ class RecordProjectorTest extends TestCase
         }
 
         $this->assertSame('done', $run->getState());
+    }
+
+    public function testARowWhoseRecordCannotBeReadIsLeftAsItWas(): void
+    {
+        // The record is not there: gone, or written where the board does not
+        // read. The row says what the record said when it was last read.
+        $path = sys_get_temp_dir().'/'.uniqid('projector', true).'/'.Uuid::v4()->toRfc4122().'.json';
+        $run = (new ProcessRun($path))
+            ->setState(ProcessRun::STATE_COMPLETE)
+            ->setItemsDone(3);
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects($this->never())->method('persist');
+        $entityManager->expects($this->never())->method('flush');
+
+        $refusal = null;
+
+        try {
+            (new ProcessRunRecordProjector(
+                new WorkdirDataReader(),
+                new ProcessRunHydrator($this->createStub(ProcessRepository::class)),
+                $entityManager,
+            ))->projectOne($run);
+        } catch (RuntimeException $exception) {
+            $refusal = $exception->getMessage();
+        }
+
+        $this->assertSame(ProcessRun::STATE_COMPLETE, $run->getState());
+        $this->assertSame(3, $run->getItemsDone());
+        $this->assertNotNull($refusal, 'A record that is not there was read as an empty one.');
+        $this->assertStringContainsString($path, $refusal);
     }
 }

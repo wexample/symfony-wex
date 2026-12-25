@@ -6,6 +6,8 @@ namespace Wexample\SymfonyWex\Tests\Unit\Service;
 
 use JsonException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Wexample\PhpWex\Helper\WorkdirHelper;
 use Wexample\SymfonyWex\Service\WorkdirDataReader;
 
 class WorkdirDataReaderTest extends TestCase
@@ -22,6 +24,40 @@ class WorkdirDataReaderTest extends TestCase
         $this->expectException(JsonException::class);
 
         WorkdirDataReader::decode('{"title":');
+    }
+
+    public function testAnInvalidRecordAmongOthersIsNamedByItsFile(): void
+    {
+        $app = sys_get_temp_dir().'/'.uniqid('app', true);
+        $directory = WorkdirHelper::workdirPath($app).'/'.WorkdirDataReader::DIRECTORY.'/process';
+        mkdir($directory, recursive: true);
+        file_put_contents($directory.'/a.json', WorkdirDataReader::encode(['title' => 'Sound']));
+        // As a merge left it.
+        file_put_contents($directory.'/b.json', "<<<<<<< HEAD\n{\"title\": \"Ours\"}\n=======\n{\"title\": \"Theirs\"}\n>>>>>>> other\n");
+
+        try {
+            (new WorkdirDataReader())->readAll($app, 'process');
+            $this->fail('The record a merge left in conflict was read.');
+        } catch (JsonException $exception) {
+            $this->assertStringContainsString($directory.'/b.json', $exception->getMessage());
+        } finally {
+            unlink($directory.'/a.json');
+            unlink($directory.'/b.json');
+            rmdir($directory);
+            rmdir(dirname($directory));
+            rmdir(dirname($directory, 2));
+            rmdir($app);
+        }
+    }
+
+    public function testARecordThatCannotBeReadIsNotAnEmptyOne(): void
+    {
+        $file = sys_get_temp_dir().'/'.uniqid('record', true).'.json';
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage($file);
+
+        (new WorkdirDataReader())->read($file);
     }
 
     public function testEncodeKeepsSlashesAndAccentsAndIndentsByFour(): void
