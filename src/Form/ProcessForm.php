@@ -139,16 +139,13 @@ class ProcessForm extends AbstractForm
      * The selections of the app the process belongs to: a process runs on the
      * files of its own app, and nothing else is offered.
      *
-     * @return array<string, Selection>
+     * Handed over as a list, which the field names by their titles: keyed by
+     * title here, two titled alike — or two with none — would be one choice.
+     *
+     * @return Selection[]
      */
     private function ofTheSameApp(Process $process): array
     {
-        $selections = [];
-
-        foreach ($process->getApp() ? $this->selections->findByApp($process->getApp()) : [] as $selection) {
-            $selections[(string) $selection->getTitle()] = $selection;
-        }
-
-        return $selections;
+        return $process->getApp() ? $this->selections->findByApp($process->getApp()) : [];
     }
 }

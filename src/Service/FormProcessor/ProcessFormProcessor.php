@@ -2,6 +2,7 @@
 
 namespace Wexample\SymfonyWex\Service\FormProcessor;
 
+use JsonException;
 use RuntimeException;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -51,7 +52,7 @@ class ProcessFormProcessor extends AbstractFormProcessor
                 'type' => $process->getType(),
                 'selection' => $process->getSelection()?->getId()->toRfc4122(),
                 // The form edits JSON text; the record holds the values it stands for.
-                'options' => json_encode((object) $process->getOptionValues(), JSON_THROW_ON_ERROR),
+                'options' => $this->options($process),
                 'severity' => $process->getSeverity(),
             ], static fn (?string $value): bool => null !== $value),
             $this->settings->autoCommit(),
@@ -62,5 +63,24 @@ class ProcessFormProcessor extends AbstractFormProcessor
 
         $this->setSuccessAction(['type' => self::ACTION_DEFAULT]);
         $this->setNotification('@form::success.message');
+    }
+
+    /**
+     * The options as wex is told them: the values the text stands for, a
+     * mapping first of all.
+     *
+     * Read as objects and not as arrays, where a mapping and a list are one
+     * thing once empty: `{"env": {}}` would leave as `{"env": []}`.
+     */
+    private function options(Process $process): string
+    {
+        try {
+            $values = json_decode($process->getOptions(), flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            // No text, or one that is no JSON: no options, as the entity reads it.
+            $values = null;
+        }
+
+        return json_encode(is_object($values) ? $values : (object) (array) $values, JSON_THROW_ON_ERROR);
     }
 }
