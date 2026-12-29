@@ -9,6 +9,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Wexample\SymfonyForms\Service\FormProcessor\AbstractFormProcessor;
+use Wexample\SymfonyHelpers\Helper\RoleHelper;
 use Wexample\SymfonyWex\Entity\Process;
 use Wexample\SymfonyWex\Interface\AutoCommitSettingsInterface;
 use Wexample\SymfonyWex\Service\AgentServerClient;
@@ -82,5 +83,12 @@ class ProcessFormProcessor extends AbstractFormProcessor
         }
 
         return json_encode(is_object($values) ? $values : (object) (array) $values, JSON_THROW_ON_ERROR);
+    }
+
+    // Open to whoever reached the page: the apps it edits have no owner, and
+    // who may reach it is the application's to decide, not this form's.
+    public function getRequiredRoles(): array
+    {
+        return [RoleHelper::PUBLIC_ACCESS];
     }
 }

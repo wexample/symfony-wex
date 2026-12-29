@@ -8,6 +8,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Wexample\SymfonyForms\Service\FormProcessor\AbstractFormProcessor;
+use Wexample\SymfonyHelpers\Helper\RoleHelper;
 use Wexample\SymfonyWex\Entity\Selection;
 use Wexample\SymfonyWex\Interface\AutoCommitSettingsInterface;
 use Wexample\SymfonyWex\Service\AgentServerClient;
@@ -58,5 +59,12 @@ class SelectionFormProcessor extends AbstractFormProcessor
 
         $this->setSuccessAction(['type' => self::ACTION_DEFAULT]);
         $this->setNotification('@form::success.message');
+    }
+
+    // Open to whoever reached the page: the apps it edits have no owner, and
+    // who may reach it is the application's to decide, not this form's.
+    public function getRequiredRoles(): array
+    {
+        return [RoleHelper::PUBLIC_ACCESS];
     }
 }
