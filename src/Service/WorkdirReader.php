@@ -53,6 +53,35 @@ class WorkdirReader
     }
 
     /**
+     * Where the packages of a suite are, by the globs it declares them under:
+     *
+     *     package_suite:
+     *       location:
+     *         - packages/*
+     *
+     * The rule wex itself reads a suite by, so a package is found here as soon as
+     * it is there. A package may be a suite in its turn: what it holds is asked
+     * of it, not answered here.
+     *
+     * @return string[] empty for an app that is no suite
+     */
+    public function findPackagePaths(string $path): array
+    {
+        $locations = $this->config($path)['package_suite']['location'] ?? [];
+        $paths = [];
+
+        foreach (\is_array($locations) ? $locations : [] as $location) {
+            foreach (glob($path.'/'.$location, GLOB_ONLYDIR) ?: [] as $package) {
+                $paths[] = $package;
+            }
+        }
+
+        sort($paths);
+
+        return $paths;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function config(string $path): array
