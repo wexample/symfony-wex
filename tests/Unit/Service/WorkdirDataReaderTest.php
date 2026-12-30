@@ -50,6 +50,35 @@ class WorkdirDataReaderTest extends TestCase
         }
     }
 
+    public function testARecordWrittenAgainIsToldApartByItsStamp(): void
+    {
+        $app = sys_get_temp_dir().'/'.uniqid('app', true);
+        $directory = WorkdirHelper::workdirPath($app).'/'.WorkdirDataReader::DIRECTORY.'/task';
+        $reader = new WorkdirDataReader();
+
+        $this->assertSame([], $reader->stamps($app, 'task'));
+
+        mkdir($directory, recursive: true);
+        file_put_contents($directory.'/a.json', '{}');
+        file_put_contents($directory.'/b.json', '{}');
+
+        try {
+            $before = $reader->stamps($app, 'task');
+            $this->assertSame($before, $reader->stamps($app, 'task'));
+
+            file_put_contents($directory.'/b.json', '{"title": "Longer"}');
+
+            $this->assertSame([$directory.'/b.json'], array_keys(array_diff_assoc($reader->stamps($app, 'task'), $before)));
+        } finally {
+            unlink($directory.'/a.json');
+            unlink($directory.'/b.json');
+            rmdir($directory);
+            rmdir(dirname($directory));
+            rmdir(dirname($directory, 2));
+            rmdir($app);
+        }
+    }
+
     public function testARecordThatCannotBeReadIsNotAnEmptyOne(): void
     {
         $file = sys_get_temp_dir().'/'.uniqid('record', true).'.json';

@@ -35,13 +35,36 @@ final readonly class WorkdirDataReader
         string $kind,
     ): array {
         $records = [];
-        $pattern = $this->directory($path, $kind).'/*.'.self::FILE_EXTENSION;
 
-        foreach (glob($pattern) ?: [] as $file) {
+        foreach ($this->files($path, $kind) as $file) {
             $records[$file] = $this->read($file);
         }
 
         return $records;
+    }
+
+    /**
+     * What each record of that kind looks like from the outside — its age and
+     * its size —, for whoever watches them to tell which ones moved without
+     * reading any.
+     *
+     * @return array<string, string> by file
+     */
+    public function stamps(
+        string $path,
+        string $kind,
+    ): array {
+        $stamps = [];
+
+        // Asked of the same files again and again by one process: what PHP
+        // remembers of them would answer for the disk.
+        clearstatcache();
+
+        foreach ($this->files($path, $kind) as $file) {
+            $stamps[$file] = @filemtime($file).'-'.@filesize($file);
+        }
+
+        return $stamps;
     }
 
     /**
@@ -128,6 +151,16 @@ final readonly class WorkdirDataReader
             $values,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
         )."\n";
+    }
+
+    /**
+     * @return string[]
+     */
+    private function files(
+        string $path,
+        string $kind,
+    ): array {
+        return glob($this->directory($path, $kind).'/*.'.self::FILE_EXTENSION) ?: [];
     }
 
     private function directory(
